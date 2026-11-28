@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NeighbourNet — Silver Oak Residency</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f8f9ff;
+    --surface: #ffffff;
+    --surface-low: #eff4ff;
+    --surface-mid: #e5eeff;
+    --surface-high: #dce9ff;
+    --ink: #0b1c30;
+    --ink-muted: #45464d;
+    --ink-soft: #76777d;
+    --primary: #006398;
+    --primary-dark: #00476e;
+    --primary-light: #5bb8fe;
+    --danger: #ba1a1a;
+    --danger-dark: #93000a;
+    --danger-soft: #ffdad6;
+    --success: #009668;
+    --success-soft: #6ffbbe;
+    --dark: #131b2e;
+    --shadow: 0 1px 1px rgba(0,0,0,0.05);
+    --radius-lg: 12px;
+    --radius-md: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid var(--primary-light); outline-offset: 2px;
+  }
+  img { max-width: 100%; display: block; }
+  .hidden { display: none !important; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 288px; background: var(--surface);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    display: flex; flex-direction: column; justify-content: space-between;
+    z-index: 30; transform: translateX(-100%); transition: transform .2s ease;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .brand { padding: 24px 24px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .brand-row { display: flex; align-items: center; gap: 8px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+  }
+  .brand-name { font-size: 18px; font-weight: 600; letter-spacing: -0.45px; color: #000; }
+  .society-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;
+    background: var(--surface-mid); border-radius: 8px; font-size: 11px; font-weight: 700;
+    letter-spacing: .55px; color: var(--ink); width: 100%;
+  }
+  .nav { padding: 4px 16px; display: flex; flex-direction: column; gap: 4px; overflow: auto; flex: 1; }
+  .nav-link {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 16px; border-radius: 12px; color: var(--ink-muted);
+    font-weight: 600; font-size: 14px; letter-spacing: .14px; text-align: left; width: 100%;
+  }
+  .nav-link:hover { background: var(--surface-low); }
+  .nav-link.active { background: var(--dark); color: #fff; }
+  .nav-link.sos { background: var(--danger-soft); color: var(--danger-dark); }
+  .nav-link.sos .badge { background: var(--danger); color: #fff; }
+  .nav-left { display: flex; align-items: center; gap: 8px; }
+  .badge {
+    font-size: 11px; font-weight: 700; letter-spacing: .55px; padding: 2px 6px;
+    border-radius: 9999px; background: var(--surface-mid); color: var(--ink); white-space: nowrap;
+  }
+  .badge.blue { background: var(--primary-light); color: var(--primary-dark); }
+  .badge.progress { background: var(--surface-mid); color: var(--primary); }
+  .sidebar-foot { padding: 0 16px 16px; }
+  .user-card {
+    background: var(--surface-low); border-radius: 12px; padding: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .user-left { display: flex; align-items: center; gap: 8px; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 9999px; background: var(--dark); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .avatar.lg { width: 48px; height: 48px; font-size: 14px; }
+  .avatar.light { background: var(--primary-light); color: var(--primary-dark); }
+  .avatar.grey { background: #d3e4fe; color: var(--ink); }
+  .user-name { font-weight: 600; font-size: 14px; color: var(--ink); }
+  .user-sub { font-weight: 700; font-size: 11px; letter-spacing: .55px; color: var(--ink-muted); }
+  .logout { color: var(--danger); font-weight: 700; font-size: 11px; letter-spacing: .55px; margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; }
+
+  /* ---------- Shell & top bar ---------- */
+  .shell { min-height: 100%; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20; height: 64px;
+    background: rgba(248,249,255,0.92); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 1px 8px rgba(0,0,0,0.04);
+    display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  }
+  .menu-btn {
+    width: 40px; height: 40px; border-radius: 8px; background: var(--surface);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .loc-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px;
+    background: var(--surface-low); border-radius: 8px; font-size: 11px; font-weight: 700;
+    letter-spacing: .55px; color: var(--ink); white-space: nowrap; flex-shrink: 0;
+  }
+  .search {
+    position: relative; flex: 1; min-width: 0; max-width: 576px;
+  }
+  .search input {
+    width: 100%; height: 36px; border: none; border-radius: 8px; background: var(--surface);
+    padding: 9px 16px 9px 36px; font-size: 14px; color: var(--ink);
+  }
+  .search input::placeholder { color: var(--ink-soft); }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
+  .top-right { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-shrink: 0; }
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
+    background: var(--surface-mid); border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: .55px;
+    white-space: nowrap;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--success); flex-shrink: 0; }
+  .dot.sm { width: 6px; height: 6px; }
+  .dot.danger { background: var(--danger); }
+  .dot.primary { background: var(--primary); }
+  .sos-top {
+    display: inline-flex; align-items: center; gap: 4px; padding: 6px 16px;
+    background: var(--danger); color: #fff; border-radius: 9999px; font-size: 14px; font-weight: 600;
+    letter-spacing: .14px; position: relative; white-space: nowrap;
+  }
+  .sos-top::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 9999px;
+    box-shadow: 0 0 0 4px rgba(239,68,68,0.25); pointer-events: none;
+  }
+  .icon-btn { position: relative; width: 36px; height: 36px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; }
+  .icon-btn .count {
+    position: absolute; top: 2px; right: 0; width: 16px; height: 16px; border-radius: 9999px;
+    background: var(--danger); color: #fff; font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .avatar-top { width: 32px; height: 32px; border-radius: 9999px; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; }
+
+  main { padding: 24px; display: flex; flex-direction: column; gap: 24px; max-width: 1400px; }
+  .view { display: none; flex-direction: column; gap: 24px; }
+  .view.active { display: flex; }
+
+  /* ---------- Shared cards ---------- */
+  .card {
+    background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+    padding: 16px;
+  }
+  .card.pad-24 { padding: 24px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row-start { display: flex; align-items: center; gap: 8px; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .label-xs { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink-muted); text-transform: uppercase; }
+  .label-xs.primary { color: var(--primary); }
+  .label-xs.danger { color: var(--danger); }
+  .title-sm { font-size: 14px; font-weight: 600; letter-spacing: .14px; color: var(--ink); }
+  .title-md { font-size: 18px; font-weight: 600; line-height: 26px; color: var(--ink); }
+  .title-lg { font-size: 32px; font-weight: 700; letter-spacing: -.8px; line-height: 40px; color: var(--ink); }
+  .body-txt { font-size: 14px; line-height: 22px; color: var(--ink-muted); }
+  .body-sm { font-size: 14px; line-height: 20px; }
+  .muted-xs { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink-muted); }
+  .tag {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px;
+    font-size: 11px; font-weight: 700; letter-spacing: .55px; white-space: nowrap;
+  }
+  .tag.sq { border-radius: 4px; padding: 2px 4px; }
+  .tag.blue { background: var(--surface-mid); color: var(--primary); }
+  .tag.gray { background: var(--surface-mid); color: var(--ink); }
+  .tag.red { background: var(--danger-soft); color: var(--danger); }
+  .tag.green { background: rgba(111,251,190,0.4); color: #002113; }
+  .tag.ink { background: var(--primary); color: #fff; }
+  .tag.sky { background: rgba(91,184,254,0.4); color: var(--primary-dark); }
+  .tag.sky-solid { background: var(--primary-light); color: var(--primary-dark); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 600; letter-spacing: .24px;
+    background: var(--surface-mid); color: var(--ink); white-space: nowrap; transition: opacity .15s;
+  }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn.primary { background: var(--primary); color: #fff; }
+  .btn.white { background: var(--surface); box-shadow: var(--shadow); }
+  .btn.dark { background: var(--dark); color: #fff; }
+  .btn.soft { background: var(--surface-low); }
+  .link-btn { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--primary); display: inline-flex; align-items: center; gap: 4px; }
+
+  /* ---------- Hub view ---------- */
+  .banner {
+    background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+    padding: 16px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .banner-top { display: flex; gap: 16px; align-items: flex-start; }
+  .banner-icon {
+    width: 48px; height: 48px; border-radius: 12px; background: var(--danger-soft);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .banner-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .banner-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .loc-card {
+    background: var(--surface-low); border-radius: 12px; padding: 10px 16px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .loc-card .dot { width: 10px; height: 10px; }
+
+  .hub-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  .sos-stage {
+    background: var(--surface); border-radius: var(--radius-lg); box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    overflow: hidden; position: relative; padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .sos-stage::before, .sos-stage::after {
+    content: ""; position: absolute; width: 320px; height: 320px; border-radius: 9999px; filter: blur(64px); pointer-events: none;
+  }
+  .sos-stage::before { background: rgba(186,26,26,0.05); left: -128px; top: -128px; }
+  .sos-stage::after { background: rgba(0,99,152,0.05); right: -128px; bottom: -128px; }
+  .sos-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: relative; z-index: 1; flex-wrap: wrap; }
+  .sos-head-left { display: flex; align-items: center; gap: 4px; }
+
+  .sos-trigger {
+    position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    padding: 8px 0 16px;
+  }
+  .sos-radii { position: relative; width: 288px; height: 288px; display: flex; align-items: center; justify-content: center; }
+  .sos-radii .r1, .sos-radii .r2 { position: absolute; border-radius: 9999px; }
+  .sos-radii .r1 { width: 288px; height: 288px; background: rgba(255,218,214,0.4); }
+  .sos-radii .r2 { width: 240px; height: 240px; background: rgba(186,26,26,0.1); }
+  .sos-btn {
+    width: 192px; height: 192px; border-radius: 9999px; position: relative; z-index: 2;
+    background: linear-gradient(180deg, var(--danger), var(--danger-dark));
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .sos-btn .sos-label { font-size: 22px; font-weight: 800; letter-spacing: -.55px; text-transform: uppercase; line-height: 30px; }
+  .sos-btn .sos-sub { font-size: 11px; font-weight: 700; letter-spacing: .275px; opacity: .9; }
+  .sos-progress {
+    position: absolute; inset: -6px; border-radius: 9999px; pointer-events: none;
+    background: conic-gradient(#fff var(--p, 0%), transparent 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
+    opacity: .9;
+  }
+  .sos-hint { font-size: 16px; font-weight: 500; color: var(--ink); text-align: center; }
+  .sos-hint-sub { font-size: 14px; color: var(--ink-muted); text-align: center; }
+
+  .types {
+    position: relative; z-index: 1; background: rgba(239,244,255,0.6); border-radius: 12px; padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .types-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .type-btn {
+    background: var(--surface); box-shadow: var(--shadow); border-radius: 12px; padding: 8px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  }
+  .type-icon { width: 40px; height: 40px; border-radius: 8px; background: var(--surface-mid); display: flex; align-items: center; justify-content: center; }
+  .type-name { font-size: 12px; font-weight: 700; letter-spacing: .24px; color: var(--ink); white-space: nowrap; }
+  .type-sub { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink-muted); white-space: nowrap; }
+
+  .side-col { display: flex; flex-direction: column; gap: 16px; }
+  .list-row {
+    background: var(--surface-low); border-radius: 8px; padding: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .list-row .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .list-row .name { font-size: 14px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-row .sub { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink-muted); }
+  .list-row .status { font-size: 11px; font-weight: 600; letter-spacing: .55px; color: var(--success); white-space: nowrap; }
+  .link-chip {
+    background: var(--surface); box-shadow: var(--shadow); border-radius: 8px; padding: 6px 8px;
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; letter-spacing: .55px; color: var(--primary); white-space: nowrap;
+  }
+
+  .speed-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+  .speed-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+  .speed-card { background: var(--surface); box-shadow: var(--shadow); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  .speed-card .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .speed-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .speed-number { font-size: 18px; font-weight: 700; line-height: 26px; color: var(--primary); }
+  .speed-number.danger { color: var(--danger); }
+
+  .broadcast-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  .broadcast-body { background: var(--surface-low); border-radius: 12px; padding: 16px; display: flex; gap: 16px; align-items: flex-start; }
+  .broadcast-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; flex-wrap: wrap; }
+  .log-item { background: var(--surface-low); border-radius: 8px; padding: 8px; display: flex; gap: 8px; align-items: flex-start; }
+  .log-item .log-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- Helpdesk view ---------- */
+  .help-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .stat {
+    background: var(--surface-low); border-radius: 12px; padding: 8px; display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .stat.sky { background: rgba(91,184,254,0.2); }
+  .stat.mint { background: rgba(111,251,190,0.3); }
+  .stat.white { background: var(--surface-mid); }
+  .stat-icon { width: 40px; height: 40px; border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .stat.sky .stat-icon { background: var(--primary-light); }
+  .stat.mint .stat-icon { background: var(--success-soft); }
+  .stat-label { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink-muted); text-transform: uppercase; }
+  .stat-value { font-size: 18px; font-weight: 700; line-height: 26px; color: var(--ink); }
+
+  .help-grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
+  .form-card { display: flex; flex-direction: column; gap: 16px; }
+  .form-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .form-head-left { display: flex; align-items: center; gap: 4px; }
+  .form-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--dark); display: flex; align-items: center; justify-content: center; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field > label { font-size: 14px; font-weight: 600; letter-spacing: .14px; color: var(--ink); }
+  .input {
+    width: 100%; height: 44px; border: none; border-radius: 8px; background: var(--surface-low);
+    padding: 12px 16px; font-size: 14px; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .input::placeholder { color: var(--ink-soft); }
+  .input.invalid { box-shadow: inset 0 0 0 2px var(--danger); background: var(--danger-soft); }
+  .field-error { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--danger); min-height: 14px; }
+  .info-box {
+    background: var(--surface-low); border-radius: 8px; padding: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .info-box .who { display: flex; align-items: center; gap: 8px; }
+  .submit-btn {
+    width: 100%; background: #000; color: #fff; border-radius: 8px; padding: 12px 24px;
+    display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 600; letter-spacing: .14px;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+  }
+  .submit-btn:disabled { opacity: .6; cursor: not-allowed; }
+  .form-status { font-size: 14px; font-weight: 600; border-radius: 8px; padding: 10px 12px; display: none; }
+  .form-status.show { display: block; }
+  .form-status.ok { background: var(--success-soft); color: #002113; }
+  .form-status.err { background: var(--danger-soft); color: var(--danger-dark); }
+
+  .right-col { display: flex; flex-direction: column; gap: 16px; }
+  .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); flex-wrap: wrap; }
+  .segmented { background: var(--surface-low); border-radius: 9999px; padding: 4px; display: inline-flex; gap: 2px; overflow-x: auto; max-width: 100%; }
+  .seg-btn { padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink-muted); white-space: nowrap; }
+  .seg-btn.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+  .mini-search { position: relative; width: 176px; max-width: 100%; }
+  .mini-search input {
+    width: 100%; height: 32px; border: none; border-radius: 9999px; background: var(--surface-low);
+    padding: 7px 12px 7px 32px; font-size: 14px; color: var(--ink);
+  }
+  .mini-search input::placeholder { color: var(--ink-soft); }
+  .mini-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
+
+  .ticket { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .timeline-card { background: var(--surface-low); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .timeline { display: flex; align-items: flex-start; gap: 8px; padding-top: 8px; }
+  .step { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 56px; text-align: center; }
+  .step-dot { width: 32px; height: 32px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+  .step-dot.done { background: var(--success); }
+  .step-dot.active { background: var(--primary); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); }
+  .step-dot.todo { background: var(--surface-mid); box-shadow: none; }
+  .step-label { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink); }
+  .step-time { font-size: 11px; font-weight: 700; letter-spacing: .55px; color: var(--ink-muted); }
+  .step-time.primary { color: var(--primary); }
+  .step.todo { opacity: .5; }
+  .step-line { flex: 1; height: 2px; margin-top: 16px; background: var(--success); border-radius: 2px; min-width: 12px; }
+  .step-line.primary { background: var(--primary); }
+  .step-line.pending { background: #d3e4fe; }
+
+  .tech-row { background: var(--surface-mid); border-radius: 12px; padding: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .tech-who { display: flex; align-items: center; gap: 8px; }
+  .tech-actions { display: flex; gap: 4px; }
+  .tech-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+
+  .resolved-head { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; gap: 8px; flex-wrap: wrap; }
+  .resolved { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+  .resolved-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .resolved-top .chips { gap: 4px; }
+  .link-inline { font-size: 11px; font-weight: 600; letter-spacing: .55px; color: var(--primary); display: inline-flex; align-items: center; gap: 4px; }
+
+  .help-foot {
+    background: var(--surface-low); border-radius: 12px; padding: 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .help-foot-left { display: flex; align-items: center; gap: 16px; }
+  .help-foot-icon { width: 40px; height: 40px; border-radius: 9999px; background: var(--surface); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: var(--dark); color: #fff; padding: 12px 20px; border-radius: 12px; font-weight: 600; font-size: 14px;
+    opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 60; max-width: calc(100% - 32px);
+    text-align: center; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.15);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.danger { background: var(--danger); }
+
+  .scrim { position: fixed; inset: 0; background: rgba(11,28,48,0.35); z-index: 25; display: none; }
+  .scrim.show { display: block; }
+
+  /* ---------- Responsive ---------- */
+  @media (min-width: 768px) {
+    .types-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .speed-grid { gap: 16px; }
+  }
+  @media (min-width: 1024px) {
+    .sidebar { transform: none; }
+    .shell { margin-left: 288px; }
+    .menu-btn { display: none; }
+    main { padding: 24px; }
+    .topbar { padding: 0 24px; }
+    .hub-grid { grid-template-columns: 7fr 5fr; }
+    .broadcast-grid { grid-template-columns: 6fr 6fr; }
+    .help-grid { grid-template-columns: 5fr 7fr; }
+    .help-stats { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .loc-pill, .search { display: flex; }
+  }
+  @media (max-width: 1023px) {
+    .sos-top .sos-text { display: none; }
+    .sos-top { padding: 8px 12px; }
+  }
+  @media (max-width: 640px) {
+    .topbar { gap: 8px; padding: 0 12px; }
+    .loc-pill { display: none; }
+    .status-chip { display: none; }
+    .help-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .types-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .speed-grid { grid-template-columns: 1fr; }
+    .title-lg { font-size: 26px; line-height: 34px; }
+    main { padding: 16px; }
+    .sos-radii { width: 240px; height: 240px; }
+    .sos-radii .r1 { width: 240px; height: 240px; }
+    .sos-radii .r2 { width: 200px; height: 200px; }
+    .sos-btn { width: 168px; height: 168px; }
+    .timeline { overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+  <div>
+    <div class="brand">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">N</div>
+        <div class="brand-name">NeighbourNet</div>
+      </div>
+      <div class="society-pill">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M9 13h1M14 9h1M14 13h1"/></svg>
+        Silver Oak Residency - Tower B
+      </div>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <button class="nav-link" data-nav="dashboard" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</span>
+      </button>
+      <button class="nav-link" data-nav="chat" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Community Chat</span>
+        <span class="badge blue">4 unread</span>
+      </button>
+      <button class="nav-link" data-nav="announcements" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8v18L3 13z"/></svg>Announcements</span>
+        <span class="badge">2 new</span>
+      </button>
+      <button class="nav-link sos" data-nav="sos" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Emergency SOS</span>
+        <span class="badge">ALERT</span>
+      </button>
+      <button class="nav-link active" data-nav="helpdesk" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Complaints</span>
+        <span class="badge progress">1 in-progress</span>
+      </button>
+      <button class="nav-link" data-nav="visitors" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></svg>Visitors</span>
+      </button>
+      <button class="nav-link" data-nav="services" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>Community Services</span>
+      </button>
+      <button class="nav-link" data-nav="events" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Events</span>
+      </button>
+      <button class="nav-link" data-nav="admin" type="button">
+        <span class="nav-left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Admin Portal</span>
+      </button>
+    </nav>
+  </div>
+  <div class="sidebar-foot">
+    <div class="user-card">
+      <div class="user-left">
+        <div class="avatar">AK</div>
+        <div>
+          <div class="user-name">Arun Kumar</div>
+          <div class="user-sub">Flat B-402 • Owner</div>
+          <button class="logout" type="button">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout
+          </button>
+        </div>
+      </div>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#45464d" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8"/></svg>
+    </div>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<div class="shell">
+  <!-- Top bar -->
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <div class="loc-pill">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg>
+      Silver Oak Heights, Tower B
+      <svg width="8" height="5" viewBox="0 0 8 5" fill="none" stroke="#0b1c30" stroke-width="1.5"><path d="M1 1l3 3 3-3"/></svg>
+    </div>
+    <div class="search">
+      <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="#76777d" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="search" placeholder="Search residents, notices, complaints..." aria-label="Search" />
+    </div>
+    <div class="top-right">
+      <span class="status-chip"><span class="dot"></span>Active Resident</span>
+      <button class="sos-top" type="button" id="topSos">
+        <svg width="16" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <span class="sos-text">EMERGENCY SOS</span>
+      </button>
+      <button class="icon-btn" type="button" aria-label="Notifications">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="count">3</span>
+      </button>
+      <button class="icon-btn" type="button" aria-label="Help">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
+      </button>
+      <div class="avatar-top" aria-label="Account">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================== HUB VIEW (Emergency Response Hub) =================== -->
+    <section class="view" id="view-hub" aria-label="Emergency Response Hub">
+      <div class="banner">
+        <div class="banner-top">
+          <div class="banner-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ba1a1a" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          </div>
+          <div class="banner-info">
+            <div class="banner-meta">
+              <span class="tag red sq">CRITICAL DISPATCH</span>
+              <span class="title-md">Emergency Response Hub</span>
+              <span class="muted-xs">• Silver Oak Heights, Tower B</span>
+            </div>
+            <p class="body-txt">Your live distress alert directly activates Main Security Gate, Tower Wardens, and Registered Medical Personnel.</p>
+          </div>
+        </div>
+        <div class="loc-card">
+          <span class="dot"></span>
+          <div>
+            <div class="label-xs">Detected Auto-Location</div>
+            <div class="title-sm">Tower B • Flat B-402 (Floor 4, East)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hub-grid">
+        <!-- SOS center stage -->
+        <div class="sos-stage">
+          <div class="sos-head">
+            <div class="sos-head-left">
+              <span class="dot danger" style="width:8px;height:8px"></span>
+              <span class="label-xs danger">PRIORITY DISTRESS SIGNAL</span>
+            </div>
+            <span class="label-xs">Hold triggers audible siren at Guard Room</span>
+          </div>
+
+          <div class="sos-trigger">
+            <div class="sos-radii">
+              <div class="r1"></div>
+              <div class="r2"></div>
+              <button class="sos-btn" id="sosHold" type="button" aria-describedby="sosHint">
+                <span class="sos-progress" id="sosProgress" style="--p:0%"></span>
+                <svg width="49" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                <span class="sos-label">HOLD SOS</span>
+                <span class="sos-sub">2 SECONDS</span>
+              </button>
+            </div>
+            <div id="sosHint" aria-live="polite">
+              <div class="sos-hint">Press and hold for 2 seconds to dispatch immediate response</div>
+              <div class="sos-hint-sub">Guards will verify via intercom &amp; arrive within ~3 minutes.</div>
+            </div>
+          </div>
+
+          <div class="types">
+            <div class="row">
+              <span class="label-xs primary" style="color:var(--ink)">OR SELECT EMERGENCY TYPE</span>
+              <span class="link-inline" style="color:var(--primary)">1-Tap Fast Dispatch</span>
+            </div>
+            <div class="types-grid">
+              <button class="type-btn" type="button" data-type="Medical">
+                <div class="type-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div>
+                <div class="type-name">Medical</div>
+                <div class="type-sub">AED / Doctor</div>
+              </button>
+              <button class="type-btn" type="button" data-type="Fire & Gas">
+                <div class="type-icon"><svg width="16" height="19" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-1-2.5-1-4 0 0-3 2-3 5a4 4 0 0 0 8 0c0-3-3-5-3-5"/></svg></div>
+                <div class="type-name">Fire &amp; Gas</div>
+                <div class="type-sub">Tower Alarm</div>
+              </button>
+              <button class="type-btn" type="button" data-type="Intruder">
+                <div class="type-icon"><svg width="16" height="20" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                <div class="type-name">Intruder</div>
+                <div class="type-sub">Security Team</div>
+              </button>
+              <button class="type-btn" type="button" data-type="Power & Lifts">
+                <div class="type-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></div>
+                <div class="type-name">Lift / Hazard</div>
+                <div class="type-sub">Power &amp; Lifts</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column -->
+        <div class="side-col">
+          <div class="card">
+            <div class="row" style="padding-bottom:8px">
+              <div class="row-start">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+                <span class="title-sm">Auto-Dispatch Targets</span>
+              </div>
+              <span class="badge">4 Configured</span>
+            </div>
+            <div class="stack">
+              <div class="list-row">
+                <div class="who"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg><span class="name">Main Gate Security Desk</span></div>
+                <span class="status">Active (Ext 101)</span>
+              </div>
+              <div class="list-row">
+                <div class="who"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="name">Tower B Emergency Marshal</span></div>
+                <span class="status">On-Duty</span>
+              </div>
+              <div class="list-row">
+                <div class="who"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="name">Society Admin on Call</span></div>
+                <span class="status">SMS + Push</span>
+              </div>
+              <div class="list-row">
+                <div class="who"><svg width="15" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3"/></svg><span class="name">Family Contacts</span></div>
+                <span class="status" style="color:var(--primary)">3 Active Phones</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row" style="padding-bottom:8px">
+              <span class="title-sm">Tower B First Responders</span>
+              <span class="row-start" style="gap:4px"><span class="dot sm"></span><span class="label-xs" style="color:var(--success)">Present in Tower</span></span>
+            </div>
+            <div class="stack">
+              <div class="list-row">
+                <div class="who">
+                  <span class="avatar light">DM</span>
+                  <div style="min-width:0">
+                    <div class="name">Dr. Meenakshi S.</div>
+                    <div class="sub">Flat B-201 • Physician &amp; First Aid</div>
+                  </div>
+                </div>
+                <a class="link-chip" href="tel:+919876543210">Call</a>
+              </div>
+              <div class="list-row">
+                <div class="who">
+                  <span class="avatar">RK</span>
+                  <div style="min-width:0">
+                    <div class="name">Rajesh Khurana</div>
+                    <div class="sub">Flat B-604 • Tower Fire Warden</div>
+                  </div>
+                </div>
+                <a class="link-chip" href="tel:+919876543211">Call</a>
+              </div>
+              <div class="list-row">
+                <div class="who">
+                  <span class="avatar grey">SS</span>
+                  <div style="min-width:0">
+                    <div class="name">Sgt. Surender Pal</div>
+                    <div class="sub">Gate 1 Desk • Walkie Ext: 101</div>
+                  </div>
+                </div>
+                <a class="link-chip" href="tel:101">Intercom</a>
+              </div>
+            </div>
+            <div class="row" style="padding-top:12px">
+              <span class="muted-xs" style="color:var(--ink-soft)">AED Machine located at: Clubhouse Lobby (Level 0)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Speed dial -->
+      <div class="stack" style="gap:8px">
+        <div class="speed-head">
+          <div class="row-start">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1"/></svg>
+            <div class="title-md">Emergency Speed-Dial<br />Directory</div>
+          </div>
+          <div class="body-txt">Instant connection without saving<br />numbers</div>
+        </div>
+        <div class="speed-grid">
+          <div class="speed-card">
+            <div class="top">
+              <div class="speed-icon" style="background:var(--dark)"><svg width="15" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+              <span class="tag blue">24x7 Intercom</span>
+            </div>
+            <div class="stack" style="gap:2px">
+              <div class="title-sm">Society Main Gate</div>
+              <a class="speed-number" href="tel:+919876543210" style="text-decoration:none">+91 98765 43210</a>
+              <div class="muted-xs">Internal Ext. 100 / 101</div>
+            </div>
+          </div>
+          <div class="speed-card">
+            <div class="top">
+              <div class="speed-icon" style="background:var(--danger-soft)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ba1a1a" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2"/></svg></div>
+              <span class="tag red">Toll Free</span>
+            </div>
+            <div class="stack" style="gap:2px">
+              <div class="title-sm">National Ambulance</div>
+              <a class="speed-number danger" href="tel:108" style="text-decoration:none">Dial 108 / 102</a>
+              <div class="muted-xs">Govt Emergency EMS</div>
+            </div>
+          </div>
+          <div class="speed-card">
+            <div class="top">
+              <div class="speed-icon" style="background:var(--surface-mid)"><svg width="20" height="16" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M12 2c0 4 4 6 4 10a4 4 0 0 1-8 0c0-2 1-3 2-4"/></svg></div>
+              <span class="tag blue">Toll Free</span>
+            </div>
+            <div class="stack" style="gap:2px">
+              <div class="title-sm">City Fire Station</div>
+              <a class="speed-number danger" href="tel:101" style="text-decoration:none">Dial 101</a>
+              <div class="muted-xs">Station 4 km from Campus</div>
+            </div>
+          </div>
+          <div class="speed-card">
+            <div class="top">
+              <div class="speed-icon" style="background:var(--surface-mid)"><svg width="15" height="18" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+              <span class="tag blue">City Control</span>
+            </div>
+            <div class="stack" style="gap:2px">
+              <div class="title-sm">Police Central Emergency</div>
+              <a class="speed-number" href="tel:112" style="text-decoration:none">Dial 112 / 100</a>
+              <div class="muted-xs">Cyber City Sector Police</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live broadcast + logs -->
+      <div class="broadcast-grid">
+        <div class="card pad-24" style="display:flex;flex-direction:column;gap:16px">
+          <div class="row">
+            <span class="title-sm">Unit Flat B-402 Distress State</span>
+            <span class="tag sky-solid" style="background:var(--surface-mid);color:var(--success);gap:4px"><span class="dot sm"></span>STANDBY READY</span>
+          </div>
+          <div class="broadcast-body">
+            <div class="avatar" style="background:var(--surface-mid);color:var(--primary);width:40px;height:40px"><svg width="15" height="18" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M5 12.6a11 11 0 0 1 14 0M8.5 16a6 6 0 0 1 7 0M12 20h.01"/></svg></div>
+            <div class="stack" style="gap:4px">
+              <div class="title-sm">No Active Distress Signal Detected</div>
+              <div class="body-txt">Your communication terminal is synched to the society mesh radio network. All 6 gate repeaters and perimeter emergency sensors are operational.</div>
+              <div class="row-start" style="gap:16px;padding-top:4px;flex-wrap:wrap">
+                <span class="muted-xs">Mesh Ping: 12ms</span>
+                <span class="muted-xs">Backup Power: 100%</span>
+              </div>
+            </div>
+          </div>
+          <div class="broadcast-foot">
+            <span class="body-txt">Want to test hardware sirens?</span>
+            <button class="btn soft" type="button">Run Silent Diagnostic</button>
+          </div>
+        </div>
+
+        <div class="card pad-24" style="display:flex;flex-direction:column;gap:8px">
+          <div class="row" style="padding-bottom:8px">
+            <span class="title-sm">Recent Society Emergency Logs</span>
+            <span class="muted-xs" style="color:var(--ink-soft)">Past 48 Hours</span>
+          </div>
+          <div class="log-item">
+            <svg width="16" height="18" viewBox="0 0 24 24" fill="none" stroke="#ba1a1a" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <div style="flex:1;min-width:0">
+              <div class="log-top">
+                <span class="title-sm" style="font-size:12px">Medical Assist • Flat C-102</span>
+                <span class="label-xs" style="color:var(--success);letter-spacing:.55px">Resolved in 6 mins</span>
+              </div>
+              <div class="body-txt" style="margin-top:2px">Blood pressure distress. Attended by Gate 1 EMT squad and Dr. Meenakshi. Patient stable at home.</div>
+              <div class="muted-xs" style="color:var(--ink-soft);margin-top:4px">Today, 08:15 AM • Tower C</div>
+            </div>
+          </div>
+          <div class="log-item">
+            <svg width="15" height="17" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2" style="flex-shrink:0;margin-top:2px"><path d="M12 2v10M5 12h14v10H5z"/></svg>
+            <div style="flex:1;min-width:0">
+              <div class="log-top">
+                <span class="title-sm" style="font-size:12px">Elevator Sensor Halt • Lift 2</span>
+                <span class="label-xs" style="color:var(--ink-muted);letter-spacing:.55px">Resolved in 14 mins</span>
+              </div>
+              <div class="body-txt" style="margin-top:2px">Sensor trip at floor 7. Otis technician deployed override; passengers evacuated safely.</div>
+              <div class="muted-xs" style="color:var(--ink-soft);margin-top:4px">Yesterday, 04:30 PM • Tower A</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== HELPDESK VIEW (Complaints) =================== -->
+    <section class="view active" id="view-helpdesk" aria-label="Community Helpdesk and Complaint Management">
+      <div class="card pad-24" style="display:flex;flex-direction:column;gap:16px">
+        <div class="row" style="align-items:flex-start;flex-wrap:wrap">
+          <div class="stack" style="gap:4px;min-width:0">
+            <div class="row-start" style="gap:4px;flex-wrap:wrap">
+              <span class="tag blue" style="background:rgba(0,99,152,0.1)">FACILITY SERVICES</span>
+              <span class="dot" style="background:#c6c6cd;width:6px;height:6px"></span>
+              <span class="muted-xs">SLA Guarantee 99.4%</span>
+            </div>
+            <h1 class="title-lg">Community Helpdesk &amp; Complaint<br />Management</h1>
+            <p class="body-txt" style="font-size:16px;line-height:24px;max-width:768px">Raise maintenance requests, track technician visits, and resolve community grievances with transparent SLAs.</p>
+          </div>
+          <div class="row-start" style="gap:8px">
+            <button class="btn soft" type="button" style="padding:8px 16px">Export<br />History</button>
+            <button class="btn primary" type="button" style="padding:8px 16px;font-size:14px">24x7<br />Escalate</button>
+          </div>
+        </div>
+        <div class="help-stats">
+          <div class="stat">
+            <div class="stat-icon"><svg width="16" height="14" viewBox="0 0 24 24" fill="none" stroke="#45464d" stroke-width="2"><path d="M2 9a3 3 0 0 0 0 6v4h20v-4a3 3 0 0 0 0-6V5H2z"/></svg></div>
+            <div><div class="stat-label">Total Logged</div><div class="stat-value">3 Tickets</div></div>
+          </div>
+          <div class="stat sky">
+            <div class="stat-icon"><svg width="16" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="9"/></svg></div>
+            <div><div class="stat-label" style="color:var(--primary)">In Progress</div><div class="stat-value" style="color:var(--primary-dark)">1 Active Ticket</div></div>
+          </div>
+          <div class="stat mint">
+            <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#005236" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></div>
+            <div><div class="stat-label" style="color:#005236">Fully Resolved</div><div class="stat-value" style="color:#002113">2 Closed</div></div>
+          </div>
+          <div class="stat white">
+            <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div><div class="stat-label">Avg SLA Resolution</div><div class="stat-value">4.2 Hours</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="help-grid">
+        <!-- LEFT: Submit complaint form (only name, email, phone) -->
+        <div class="card pad-24 form-card">
+          <div class="form-head">
+            <div class="form-head-left">
+              <div class="form-icon"><svg width="16" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
+              <div class="title-md" style="font-size:18px;line-height:26px">Submit New<br />Complaint</div>
+            </div>
+            <span class="tag gray" style="padding:2px 4px">Standard<br />Ticket</span>
+          </div>
+
+          <form id="complaintForm" class="stack" style="gap:16px" novalidate>
+            <div class="info-box">
+              <div class="who">
+                <svg width="13" height="17" viewBox="0 0 24 24" fill="none" stroke="#45464d" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <div>
+                  <div class="label-xs">Registered Residence</div>
+                  <div class="title-sm">Flat B-402 (Arun Kumar)</div>
+                </div>
+              </div>
+              <span class="tag green">Verified Owner</span>
+            </div>
+
+            <div class="field">
+              <label for="name">Name</label>
+              <input class="input" id="name" name="name" type="text" placeholder="Your full name" autocomplete="name" maxlength="100" required />
+              <div class="field-error" id="nameError" role="alert"></div>
+            </div>
+
+            <div class="field">
+              <label for="email">Email</label>
+              <input class="input" id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="254" required />
+              <div class="field-error" id="emailError" role="alert"></div>
+            </div>
+
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input class="input" id="phone" name="phone" type="tel" placeholder="+91 98765 43210" autocomplete="tel" maxlength="24" required />
+              <div class="field-error" id="phoneError" role="alert"></div>
+            </div>
+
+            <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
+
+            <button class="submit-btn" id="submitBtn" type="submit">
+              <span id="submitLabel">Submit Maintenance Ticket</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- RIGHT: Complaint history & live tracking -->
+        <div class="right-col">
+          <div class="filter-bar">
+            <div class="segmented" role="tablist" aria-label="Filter tickets">
+              <button class="seg-btn active" type="button" role="tab" aria-selected="true">All (3)</button>
+              <button class="seg-btn" type="button" role="tab" aria-selected="false">Pending Review (0)</button>
+              <button class="seg-btn" type="button" role="tab" aria-selected="false">In Progress (1)</button>
+              <button class="seg-btn" type="button" role="tab" aria-selected="false">Resolved (2)</button>
+            </div>
+            <div class="mini-search">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#76777d" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              <input type="search" placeholder="Search ticket # or issue..." aria-label="Search tickets" />
+            </div>
+          </div>
+
+          <div class="ticket">
+            <div class="ticket-top">
+              <div class="chips">
+                <span class="tag ink">#NN-4091</span>
+                <span class="tag gray" style="border-radius:4px;padding:2px 4px">Plumbing</span>
+                <span class="tag sky" style="border-radius:4px;padding:2px 4px;color:var(--primary-dark)">Priority: Medium</span>
+              </div>
+              <span class="muted-xs" style="display:inline-flex;align-items:center;gap:4px">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#45464d" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Logged: Today 09:15 AM
+              </span>
+            </div>
+            <div class="stack" style="gap:4px">
+              <div class="title-md" style="font-weight:700">Slow drainage and pipe leak in master bathroom</div>
+              <p class="body-txt">Joint leaking onto lower shelf compartment. Resident requested technician visit with sealants and replacement PVC coupler.</p>
+            </div>
+
+            <div class="timeline-card">
+              <div class="row">
+                <span class="label-xs primary">Live Status Timeline</span>
+                <span class="title-sm" style="font-size:11px;color:var(--success);letter-spacing:.55px">In Progress (SLA: On Time)</span>
+              </div>
+              <div class="timeline" role="list" aria-label="Ticket progress">
+                <div class="step" role="listitem">
+                  <div class="step-dot done"><svg width="11" height="8" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>
+                  <div class="step-label">Submitted</div>
+                  <div class="step-time">09:15 AM</div>
+                </div>
+                <div class="step-line"></div>
+                <div class="step" role="listitem">
+                  <div class="step-dot done"><svg width="11" height="8" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>
+                  <div class="step-label">Approved</div>
+                  <div class="step-time">09:30 AM</div>
+                </div>
+                <div class="step-line"></div>
+                <div class="step" role="listitem">
+                  <div class="step-dot done"><svg width="11" height="8" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>
+                  <div class="step-label">Assigned</div>
+                  <div class="step-time">10:10 AM</div>
+                </div>
+                <div class="step-line primary"></div>
+                <div class="step" role="listitem">
+                  <div class="step-dot active"><svg width="11" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z"/></svg></div>
+                  <div class="step-label" style="color:var(--primary)">In Transit</div>
+                  <div class="step-time">ETA 2:30 PM</div>
+                </div>
+                <div class="step-line pending"></div>
+                <div class="step todo" role="listitem">
+                  <div class="step-dot todo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg></div>
+                  <div class="step-label">Sign-off</div>
+                  <div class="step-time" style="color:var(--ink-soft)">Pending</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tech-row">
+              <div class="tech-who">
+                <div class="avatar" style="width:48px;height:48px;background:var(--dark);position:relative">RK
+                  <span style="position:absolute;bottom:0;right:0;width:14px;height:14px;border-radius:9999px;background:var(--success);box-shadow:0 1px 2px rgba(0,0,0,0.05)"></span>
+                </div>
+                <div>
+                  <div class="row-start" style="gap:4px;flex-wrap:wrap">
+                    <span class="title-sm">Ramesh K.</span>
+                    <span class="tag" style="background:#fff;color:var(--ink-muted);border-radius:4px;padding:2px 6px">#EMP-18</span>
+                    <span class="muted-xs" style="color:#f59e0b">4.9 ★</span>
+                  </div>
+                  <div class="body-txt">Senior Plumbing &amp; Electrical<br />Specialist</div>
+                </div>
+              </div>
+              <div class="tech-actions">
+                <button class="btn white" type="button" style="gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0b1c30" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2"/></svg>Call<br />Staff</button>
+                <button class="btn primary" type="button" style="gap:6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Message</button>
+              </div>
+            </div>
+
+            <div class="tech-note">
+              <span class="row-start" style="gap:4px;font-size:11px;font-weight:700;letter-spacing:.55px;color:var(--ink-muted)">
+                <svg width="16" height="13" viewBox="0 0 24 24" fill="none" stroke="#45464d" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                OTP will be required upon technician door entry for security.
+              </span>
+              <span class="label-xs" style="color:#000">Security OTP: 4091</span>
+            </div>
+          </div>
+
+          <div class="stack" style="gap:8px">
+            <div class="resolved-head">
+              <span class="title-md" style="font-size:18px">Recently Resolved Grievances</span>
+              <span class="muted-xs">Archived in Silver Oak records</span>
+            </div>
+
+            <div class="resolved">
+              <div class="resolved-top">
+                <div class="chips">
+                  <span class="tag" style="background:var(--surface-mid);color:var(--ink);border-radius:4px;padding:2px 4px">#NN-3812</span>
+                  <span class="tag green" style="background:rgba(111,251,190,0.4)">✓ Resolved yesterday</span>
+                  <span class="tag gray" style="border-radius:4px;padding:2px 4px">Carpentry</span>
+                </div>
+                <span class="tag" style="background:var(--surface-low);color:var(--ink-muted);border-radius:9999px;padding:2px 8px">Resident Rating: <span style="color:#f59e0b;margin-left:4px">★★★★★</span></span>
+              </div>
+              <div class="title-sm" style="font-weight:700">Balcony door latch loose and rattling during wind</div>
+              <div class="body-txt">Handyman tightened anchor bolts and replaced damaged rubber gasket. Completed within 2 hours.</div>
+              <div class="row" style="padding-top:4px">
+                <span class="muted-xs" style="color:var(--ink-muted)">Inspected by Mohan V. (Staff #EMP-09)</span>
+                <button class="link-inline" type="button" style="background:none;border:none">View Work Order ›</button>
+              </div>
+            </div>
+
+            <div class="resolved">
+              <div class="resolved-top">
+                <div class="chips">
+                  <span class="tag" style="background:var(--surface-mid);color:var(--ink);border-radius:4px;padding:2px 4px">#NN-3540</span>
+                  <span class="tag green" style="background:rgba(111,251,190,0.4)">✓ Resolved 5 days ago</span>
+                  <span class="tag gray" style="border-radius:4px;padding:2px 4px">Lift &amp; Common Area</span>
+                </div>
+                <span class="tag" style="background:var(--surface-low);color:var(--ink-muted);border-radius:9999px;padding:2px 8px">4.8★ Feedback</span>
+              </div>
+              <div class="title-sm" style="font-weight:700">Corridor light bulb flickering outside B-402</div>
+              <div class="body-txt">Replaced 18W LED panel in the 4th floor west wing corridor and checked surge suppression.</div>
+              <div class="row" style="padding-top:4px">
+                <span class="muted-xs" style="color:var(--ink-muted)">Inspected by Ramesh K. (Staff #EMP-18)</span>
+                <button class="link-inline" type="button" style="background:none;border:none">View Work Order ›</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="help-foot">
+        <div class="help-foot-left">
+          <div class="help-foot-icon"><svg width="16" height="18" viewBox="0 0 24 24" fill="none" stroke="#006398" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></div>
+          <div>
+            <div class="title-sm" style="font-weight:700">Emergency or pipe burst after hours?</div>
+            <div class="body-txt">Facility control room on ground floor Tower-A is manned 24/7. Immediate dispatch for water or electrical shocks.</div>
+          </div>
+        </div>
+        <button class="btn white" type="button" style="padding:8px 16px;font-size:12px">Contact Security Gatehouse</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="assertive"></div>
+
+<script>
+  /* ---------------------------------------------------------------
+     CONFIG — Apps Script Web App URL (deployed /exec URL)
+  --------------------------------------------------------------- */
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7uPj_7hF1EY3DfD6p1mlsvGWOmHld6NphSP6wD5SMV9AQWLDGFNdd_-SAoVaxDcPF-Q/exec";
+
+  /* ---------------------------------------------------------------
+     Helpers
+  --------------------------------------------------------------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  let toastTimer = null;
+  function showToast(message, tone) {
+    const t = $("#toast");
+    t.textContent = message;
+    t.classList.toggle("danger", tone === "danger");
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  /* ---------------------------------------------------------------
+     View switching (Hub / Helpdesk) and mobile sidebar
+  --------------------------------------------------------------- */
+  const views = { sos: "view-hub", helpdesk: "view-helpdesk" };
+
+  function setActiveNav(key) {
+    $$(".nav-link").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.nav === key && key === "helpdesk");
+    });
+  }
+
+  function showView(id) {
+    $$(".view").forEach(v => v.classList.toggle("active", v.id === id));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  $$(".nav-link").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.nav;
+      if (views[key]) {
+        showView(views[key]);
+        setActiveNav(key);
+      } else {
+        showToast("This section is not part of this build yet.");
+      }
+      closeSidebar();
+    });
+  });
+
+  $("#topSos").addEventListener("click", () => {
+    showView("view-hub");
+    setActiveNav("sos");
+    showToast("Hold the SOS button for 2 seconds to dispatch.", "danger");
+  });
+
+  function openSidebar() {
+    $("#sidebar").classList.add("open");
+    $("#scrim").classList.add("show");
+  }
+  function closeSidebar() {
+    $("#sidebar").classList.remove("open");
+    $("#scrim").classList.remove("show");
+  }
+  $("#menuBtn").addEventListener("click", openSidebar);
+  $("#scrim").addEventListener("click", closeSidebar);
+
+  /* ---------------------------------------------------------------
+     SOS: press and hold for 2 seconds
+  --------------------------------------------------------------- */
+  const HOLD_MS = 2000;
+  const sosBtn = $("#sosHold");
+  const sosProgress = $("#sosProgress");
+  let holdStart = 0;
+  let holdRaf = null;
+  let holdDone = false;
+
+  function stepHold(now) {
+    const elapsed = now - holdStart;
+    const pct = Math.min(100, (elapsed / HOLD_MS) * 100);
+    sosProgress.style.setProperty("--p", pct + "%");
+    if (elapsed >= HOLD_MS) {
+      holdDone = true;
+      cancelHold(false);
+      triggerSos();
+      return;
+    }
+    holdRaf = requestAnimationFrame(stepHold);
+  }
+
+  function startHold(e) {
+    if (e && e.cancelable) e.preventDefault();
+    if (holdRaf) return;
+    holdDone = false;
+    holdStart = performance.now();
+    holdRaf = requestAnimationFrame(stepHold);
+  }
+
+  function cancelHold(showMsg = true) {
+    if (holdRaf) cancelAnimationFrame(holdRaf);
+    holdRaf = null;
+    sosProgress.style.setProperty("--p", "0%");
+    if (showMsg && !holdDone) showToast("Hold released. Press and hold for 2 seconds.");
+  }
+
+  function triggerSos() {
+    showToast("SOS dispatched. Guards are on the way.", "danger");
+  }
+
+  sosBtn.addEventListener("pointerdown", startHold);
+  sosBtn.addEventListener("pointerup", () => cancelHold(true));
+  sosBtn.addEventListener("pointerleave", () => cancelHold(true));
+  sosBtn.addEventListener("pointercancel", () => cancelHold(false));
+  sosBtn.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) startHold(e); });
+  sosBtn.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") cancelHold(true); });
+
+  $$(".type-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      showToast(btn.dataset.type + " dispatch selected. Hold SOS to confirm.", "danger");
+    });
+  });
+
+  /* ---------------------------------------------------------------
+     Complaint form — name, email, phone only
+     Validation mirrors Code.gs so bad data never reaches the sheet.
+  --------------------------------------------------------------- */
+  const form = $("#complaintForm");
+  const nameInput = $("#name");
+  const emailInput = $("#email");
+  const phoneInput = $("#phone");
+  const submitBtn = $("#submitBtn");
+  const submitLabel = $("#submitLabel");
+  const statusBox = $("#formStatus");
+
+  function cleanText(v) {
+    return String(v == null ? "" : v)
+      .replace(/[\u0000-\u001F\u007F]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function validateName(v) {
+    if (!v) return "Name is required";
+    if (v.length < 2 || v.length > 100) return "Name must be between 2 and 100 characters";
+    if (!/^[\p{L}\p{M} .'-]+$/u.test(v)) return "Name contains invalid characters";
+    return "";
+  }
+
+  function validateEmail(v) {
+    if (!v) return "Email is required";
+    if (v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return "Email is not valid";
+    return "";
+  }
+
+  function validatePhone(v) {
+    if (!v) return "Phone is required";
+    if (!/^\+?[0-9 ()\-.]+$/.test(v)) return "Phone contains invalid characters";
+    const digits = v.replace(/\D/g, "");
+    if (digits.length < 7 || digits.length > 15) return "Phone must contain 7 to 15 digits";
+    return "";
+  }
+
+  function setFieldError(input, errorEl, message) {
+    errorEl.textContent = message;
+    input.classList.toggle("invalid", Boolean(message));
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+
+  function setStatus(kind, message) {
+    statusBox.className = "form-status show " + kind;
+    statusBox.textContent = message;
+  }
+
+  function clearStatus() {
+    statusBox.className = "form-status";
+    statusBox.textContent = "";
+  }
+
+  nameInput.addEventListener("input", () => setFieldError(nameInput, $("#nameError"), ""));
+  emailInput.addEventListener("input", () => setFieldError(emailInput, $("#emailError"), ""));
+  phoneInput.addEventListener("input", () => setFieldError(phoneInput, $("#phoneError"), ""));
+
+  function setSending(isSending) {
+    submitBtn.disabled = isSending;
+    submitLabel.textContent = isSending ? "Submitting..." : "Submit Maintenance Ticket";
+  }
+
+  function showSuccess() {
+    setSending(false);
+    form.reset();
+    setStatus("ok", "Your complaint has been submitted. Our team will follow up shortly.");
+    showToast("Complaint submitted successfully.");
+  }
+
+  function showError() {
+    setSending(false);
+    setStatus("err", "We could not submit your complaint. Please check your connection and try again.");
+    showToast("Submission failed. Please try again.", "danger");
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    clearStatus();
+
+    const name = cleanText(nameInput.value);
+    const email = cleanText(emailInput.value).toLowerCase();
+    const phone = cleanText(phoneInput.value);
+
+    const nameErr = validateName(name);
+    const emailErr = validateEmail(email);
+    const phoneErr = validatePhone(phone);
+
+    setFieldError(nameInput, $("#nameError"), nameErr);
+    setFieldError(emailInput, $("#emailError"), emailErr);
+    setFieldError(phoneInput, $("#phoneError"), phoneErr);
+
+    if (nameErr || emailErr || phoneErr) {
+      const first = nameErr ? nameInput : emailErr ? emailInput : phoneInput;
+      first.focus();
+      return;
+    }
+
+    setSending(true);
+
+    const url = SCRIPT_URL + "?" + new URLSearchParams({ name: name, email: email, phone: phone });
+
+    fetch(url, { method: "GET", mode: "no-cors" })
+      .then(() => showSuccess())
+      .catch(() => showError());
+  });
+
+  /* ---------------------------------------------------------------
+     Initial state
+  --------------------------------------------------------------- */
+  setActiveNav("helpdesk");
+</script>
+</body>
+</html>
